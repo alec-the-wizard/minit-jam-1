@@ -38,6 +38,7 @@ local HINT_PLAY = "Match pairs"    -- how to play, shown between tables
 local MAX_DT = 0.25               -- cap the frame step after a long stall or hidden tab
 local MEMORIZE_BONUS_TUTORIAL = 2.0  -- reveal multiplier while "Memorize!" is up
 local MEMORIZE_BONUS = 1.25          -- reveal multiplier on every other table
+local MEMORIZE_PER_PAIR = 0.1        -- extra reveal seconds for each pair on the table
 
 -- The packager greps for a literal get_config_value("key", "") per entry, so
 -- read_config passes the raw string here; this helper only parses and clamps it.
@@ -308,12 +309,14 @@ local function show_tutorial_rings(self)
 end
 
 -- The first table with the tutorial peeks twice as long, so there is time to
--- read "Memorize!". Every other deal gets a smaller bump.
+-- read "Memorize!". Every other deal gets a smaller bump. Each pair on the
+-- table also adds a little extra time to memorize it.
 local function reveal_time(self)
+    local bonus = self.table_pairs * MEMORIZE_PER_PAIR
     if self.tutorial then
-        return self.config.reveal_seconds * MEMORIZE_BONUS_TUTORIAL
+        return self.config.reveal_seconds * MEMORIZE_BONUS_TUTORIAL + bonus
     end
-    return self.config.reveal_seconds * MEMORIZE_BONUS
+    return self.config.reveal_seconds * MEMORIZE_BONUS + bonus
 end
 
 local function start_table(self)

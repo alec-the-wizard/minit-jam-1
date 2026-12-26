@@ -21,6 +21,8 @@ local SPAWN_POP_TIME = 0.20
 local SPAWN_POP_FROM = 0.55
 local MATCH_HOLD = 0.38
 local MISS_HOLD = 0.85
+--- Short flash of the cards that would have matched a wrong pick.
+local HINT_HOLD = 0.55
 --- Keep the edge-on frame from collapsing the sprite completely.
 local MIN_FLIP_SCALE = 0.02
 --- Extra tap area around the card body, in units, to be kind to fingers.
@@ -43,7 +45,7 @@ local TAP_SLOP_UNITS = 0.08
 ---@field pop_t number
 ---@field flip number 0 = face down, pi = face up
 ---@field flip_target number
----@field phase string "peek"|"hiding"|"hidden"|"up"|"wrong"|"matched"|"revealed"
+---@field phase string "peek"|"hiding"|"hidden"|"up"|"wrong"|"hint"|"matched"|"revealed"
 ---@field timer number
 ---@field moving boolean
 
@@ -167,7 +169,7 @@ local function advance(world, card, dt)
         card.pop = SPAWN_POP_FROM + (1 - SPAWN_POP_FROM) * (1 - (1 - p) * (1 - p))
     end
 
-    if card.phase == "peek" or card.phase == "wrong" then
+    if card.phase == "peek" or card.phase == "wrong" or card.phase == "hint" then
         card.timer = card.timer - dt
         if card.timer <= 0 then
             card.phase = "hiding"
@@ -199,6 +201,18 @@ local function advance(world, card, dt)
     end
 end
 
+-- Briefly turn over the two cards that would have completed the pairs for the
+-- wrong picks. They keep sliding the whole time and cannot be picked.
+local function flash_partners(world, a, b)
+    for _, card in ipairs(world.cards) do
+        if card.phase == "hidden" and (card.face == a.face or card.face == b.face) then
+            card.phase = "hint"
+            card.timer = HINT_HOLD
+            card.flip_target = math.pi
+        end
+    end
+end
+
 local function judge(world)
     local a = world.picked[1]
     local b = world.picked[2]
@@ -222,6 +236,7 @@ local function judge(world)
     else
         a.phase, a.timer = "wrong", MISS_HOLD
         b.phase, b.timer = "wrong", MISS_HOLD
+        flash_partners(world, a, b)
         world.unlock_timer = MISS_HOLD
         world.on_miss(a, b)
     end
